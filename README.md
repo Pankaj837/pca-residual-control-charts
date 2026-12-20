@@ -15,41 +15,41 @@ gives a Gaussian approximation for the distribution of Q, which turns it into a 
 - PCA on the paper's 9-variable covariance matrix (photographic film data, Table 1)
 - Q statistic and its Jackson-Mudholkar control limit, with the standardised c statistic and p-values
 - Hotelling's T² for the same observations, and a comparison of the two charts
-- Single-observation tests on the paper's three worked examples (the results do not match the paper, see [Known issue](#known-issue))
+- Single-observation tests that reproduce the paper's three worked examples
 - Subgroup tests that combine p-values (Fisher's method and the logit method)
 - Contribution plots that point to the variable behind an out-of-control signal
 - A simulated process with injected faults, to compare how often each chart detects them
 
 ## Results
 
-**The control limits are correct for the model in the code.** On 400,000 simulated normal observations the 95% and 99% limits
-for Q gave 5.1% and 0.9% false alarms, and the 95% limit for T² gave 5.0%. A test checks this on every push.
+**The paper's worked example (Table 3) is reproduced.** A test checks this on every push.
 
-Detections in the simulated process at the 95% limits:
+| | Paper | This code |
+|---|---|---|
+| T² of the three observations | 2.12, 0.60, 23.60 | 2.11, 0.60, 23.59 |
+| Q of the three observations | 0.00056, 0.00218, 0.01696 | 0.00057, 0.00218, 0.01696 |
+| 95% limit for Q | 0.0017 | 0.0017 |
+| h₀ | 0.152 | 0.152 |
+
+The second observation has a sign error in one variable. Q flags it and T² does not, which is the paper's main point.
+
+**False alarms.** For this matrix the approximate Q limits are slightly strict: the exact false-alarm rates are 4.65% at the 95%
+limit and 0.68% at the 99% limit.
+
+**Detections in the simulated process** at the 95% limits (one random draw):
 
 | Observations | Q chart | T² chart |
 |---|---:|---:|
 | 100 normal (false alarms) | 4 | 4 |
-| 10 with a mean shift in the three toe variables | 10 | 10 |
-| 10 with the sign of one variable flipped | 1 | 0 |
+| 10 with a mean shift in the three toe variables | 1 | 6 |
+| 10 with the sign of one variable flipped | 3 | 0 |
 
-## Known issue
+## Correction
 
-**The paper's worked example is not reproduced.**
-
-| | Paper | This code |
-|---|---|---|
-| T² of the three observations | 2.12, 0.60, 23.60 | 26.38, 17.94, 90.52 |
-| Q of the three observations | 0.00056, 0.00218, 0.01696 | 0.00060, 0.00130, 0.03472 |
-| 95% limit for Q | 0.0017 | 0.00023 |
-| h₀ | 0.152 | 0.293 |
-
-The method passes the simulation check above, so the likely cause is a copying error in the covariance matrix or in the three
-observations. One such error was found: an entry read 2 where its mirror entry read 8. It is now 8, the value the
-eigendecomposition already used, so the table above did not change. The rest has to be checked against the printed paper.
-
-The project report in `report/` was written before this was noticed. Its statements that the paper's numbers are reproduced exactly
-and that the Q chart detects all sign errors are wrong.
+Earlier versions used a wrong covariance matrix: nine entries, mostly in the toe columns, differed from the paper's Table 1, and
+the scale was 10⁻⁶ instead of 10⁻⁵. The project report in `report/` was written with that matrix, so its eigenvalues, limits,
+T² and Q values and figures are out of date. Its statement that both charts detect the simulated mean shift consistently and that
+Q detects every simulated sign error does not hold with the correct matrix.
 
 ## Run
 
@@ -65,6 +65,6 @@ python generate_plots.py   # writes the 7 figures to results/
 pca_control.py      the method and all calculations
 generate_plots.py   figures
 results/            the 7 figures (scree plot, control charts, paper example, T² vs Q, contributions, ...)
-report/             the project report (see Known issue)
-tests/              checks of the control limits by simulation
+report/             the project report (see Correction)
+tests/              the paper's example, and the control limits by simulation
 ```

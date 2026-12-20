@@ -26,9 +26,9 @@ fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
 fig.suptitle("Figure 1: Eigenvalue Analysis of the Covariance Matrix", fontsize=13, fontweight='bold', y=1.02)
 
 ax = axes[0]
-lams = r['eigenvalues'] * 1e6
+lams = r['eigenvalues'] * 1e5
 ax.bar(range(1, len(lams)+1), lams, color=COL['normal'], alpha=0.8, edgecolor='white')
-ax.set_xlabel('Principal Component'); ax.set_ylabel('Eigenvalue (×10⁻⁶)')
+ax.set_xlabel('Principal Component'); ax.set_ylabel('Eigenvalue (×10⁻⁵)')
 ax.set_title('Scree Plot'); ax.set_xticks(range(1, len(lams)+1))
 for i, v in enumerate(lams):
     ax.text(i+1, v+2, f'{v:.1f}', ha='center', fontsize=8)
@@ -137,9 +137,9 @@ ax.text(r['T2_limit']*0.3, r['Q_limit_95']*0.3, 'In Control\n(Q✓, T²✓)', ha
         fontsize=9, alpha=0.6, color='green')
 ax.text(r['T2_limit']*1.8, r['Q_limit_95']*0.3, 'T² fault\n(Q✓, T²✗)', ha='center',
         fontsize=9, alpha=0.6, color='red')
-ax.text(r['T2_limit']*0.3, r['Q_limit_95']*6, 'Model mismatch\n(Q✗, T²✓)', ha='center',
+ax.text(r['T2_limit']*0.3, r['Q_limit_95']*1.35, 'Model mismatch\n(Q✗, T²✓)', ha='center',
         fontsize=9, alpha=0.6, color='darkorange')
-ax.text(r['T2_limit']*1.8, r['Q_limit_95']*6, 'Both faults\n(Q✗, T²✗)', ha='center',
+ax.text(r['T2_limit']*1.8, r['Q_limit_95']*1.35, 'Both faults\n(Q✗, T²✗)', ha='center',
         fontsize=9, alpha=0.6, color='darkred')
 
 ax.set_xlabel("T² (Hotelling's)"); ax.set_ylabel('Q (SPE)'); ax.legend(fontsize=10)
@@ -160,9 +160,9 @@ for ax, (name, x), col in zip(axes, obs_list, bar_colors):
     x_hat = Uk @ Uk.T @ x
     residuals = x - x_hat
     contribs = residuals ** 2
-    bars = ax.bar(vnames_short, contribs * 1e6, color=col, alpha=0.85, edgecolor='white')
+    bars = ax.bar(vnames_short, contribs * 1e5, color=col, alpha=0.85, edgecolor='white')
     ax.set_title(name.split(' (')[0])
-    ax.set_ylabel('Contribution to Q (×10⁻⁶)'); ax.set_xlabel('Variable')
+    ax.set_ylabel('Contribution to Q (×10⁻⁵)'); ax.set_xlabel('Variable')
     ax.tick_params(axis='x', rotation=45)
     # highlight max
     max_idx = np.argmax(contribs)
@@ -202,12 +202,12 @@ for a in alphas:
     Qa = theta1 * (term1 + term2 + term3) ** (1 / (h0 + 1e-10))
     Q_limits.append(Qa)
 
-ax.plot(alphas * 100, np.array(Q_limits) * 1e6, color=COL['normal'], lw=2.5)
+ax.plot(alphas * 100, np.array(Q_limits) * 1e5, color=COL['normal'], lw=2.5)
 ax.axvline(5, color=COL['limit'], ls='--', lw=2, label='α = 5%')
 ax.axvline(1, color='darkred', ls=':', lw=2, label='α = 1%')
-ax.scatter([5], [r['Q_limit_95']*1e6], color=COL['limit'], s=80, zorder=5)
-ax.scatter([1], [r['Q_limit_99']*1e6], color='darkred', s=80, zorder=5)
-ax.set_xlabel('Significance Level α (%)'); ax.set_ylabel('Q Control Limit (×10⁻⁶)')
+ax.scatter([5], [r['Q_limit_95']*1e5], color=COL['limit'], s=80, zorder=5)
+ax.scatter([1], [r['Q_limit_99']*1e5], color='darkred', s=80, zorder=5)
+ax.set_xlabel('Significance Level α (%)'); ax.set_ylabel('Q Control Limit (×10⁻⁵)')
 ax.set_title('Q Control Limit vs. Significance Level'); ax.legend()
 
 plt.tight_layout()
@@ -221,21 +221,21 @@ fig.suptitle("Figure 7: Covariance Structure and PC Loadings", fontsize=13, font
 
 ax = axes[0]
 import matplotlib.cm as cm
-Sigma_disp = r['Sigma_raw'] * 1e6
+Sigma_disp = r['Sigma_raw'] * 1e5
 im = ax.imshow(Sigma_disp, cmap='RdBu_r', vmin=-200, vmax=450)
 ax.set_xticks(range(9)); ax.set_yticks(range(9))
 ax.set_xticklabels(vnames_short, rotation=45, fontsize=8)
 ax.set_yticklabels(vnames_short, fontsize=8)
-ax.set_title('Within-Week Covariance Matrix (×10⁻⁶)')
+ax.set_title('Within-Week Covariance Matrix (×10⁻⁵)')
 plt.colorbar(im, ax=ax, fraction=0.046)
 for i in range(9):
     for j in range(9):
-        ax.text(j, i, f'{int(Sigma_disp[i,j])}', ha='center', va='center',
+        ax.text(j, i, f'{Sigma_disp[i,j]:.0f}', ha='center', va='center',
                 fontsize=6, color='white' if abs(Sigma_disp[i,j]) > 200 else 'black')
 
 ax = axes[1]
 loadings = r['Uk'] * np.sqrt(r['eigenvalues_k'])
-im2 = ax.imshow(loadings.T, cmap='RdBu_r', aspect='auto', vmin=-0.03, vmax=0.03)
+im2 = ax.imshow(loadings.T, cmap='RdBu_r', aspect='auto', vmin=-abs(loadings).max(), vmax=abs(loadings).max())
 ax.set_xticks(range(9)); ax.set_yticks(range(5))
 ax.set_xticklabels(vnames_short, rotation=45, fontsize=8)
 ax.set_yticklabels([f'PC{i+1}' for i in range(5)], fontsize=9)

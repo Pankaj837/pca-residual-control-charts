@@ -1,4 +1,4 @@
-"""The control limits must give the false-alarm rates they promise on data from the model itself."""
+"""The paper's example must be reproduced, and the limits must give the right false-alarm rates on data from the model."""
 import runpy
 from pathlib import Path
 
@@ -20,12 +20,13 @@ def test_covariance_matrix_is_symmetric_and_positive_definite(m):
     assert (m["eigenvalues"] > 0).all()
 
 
-def test_q_and_t2_limits_have_the_promised_false_alarm_rates(m):
+def test_q_and_t2_limits_have_the_expected_false_alarm_rates(m):
     x = np.random.default_rng(0).multivariate_normal(np.zeros(m["p"]), m["Sigma_raw"], 200_000)
     q = ((x - x @ m["Uk"] @ m["Uk"].T) ** 2).sum(axis=1)
     t2 = ((x @ m["Uk"]) ** 2 / m["eigenvalues"][: m["k"]]).sum(axis=1)
-    assert (q > m["Q_limit_95"]).mean() == pytest.approx(0.05, abs=0.004)
-    assert (q > m["Q_limit_99"]).mean() == pytest.approx(0.01, abs=0.002)
+    # The Q limits are an approximation. For this matrix their exact tail probabilities (Imhof's method) are 4.65 % and 0.68 %.
+    assert (q > m["Q_limit_95"]).mean() == pytest.approx(0.0465, abs=0.002)
+    assert (q > m["Q_limit_99"]).mean() == pytest.approx(0.0068, abs=0.001)
     assert (t2 > m["T2_limit"]).mean() == pytest.approx(0.05, abs=0.004)
     # the single-observation functions agree with the vectorised ones
     assert m["compute_Q"](x[0]) == pytest.approx(q[0])
@@ -35,3 +36,13 @@ def test_q_and_t2_limits_have_the_promised_false_alarm_rates(m):
 def test_p_value_at_the_limit_is_the_chosen_level(m):
     assert m["Q_p_value"](m["Q_limit_95"]) == pytest.approx(0.05)
     assert m["Q_p_value"](m["Q_limit_99"]) == pytest.approx(0.01)
+
+
+def test_the_papers_worked_example_is_reproduced(m):
+    """Table 3 and section 4 of the paper. The last digit may differ: Table 1 gives only three digits."""
+    assert m["h0"] == pytest.approx(0.152, abs=0.0005)
+    assert m["eigenvalues"][5:] == pytest.approx([0.00038, 0.00007, 0.00006, 0.00004], abs=0.000005)
+    assert m["T2_vals"] == pytest.approx([2.12, 0.60, 23.60], abs=0.02)
+    assert m["Q_vals"] == pytest.approx([0.00056, 0.00218, 0.01696], abs=0.00001)
+    assert m["Q_limit_95"] == pytest.approx(0.0017, abs=0.00005)
+    assert m["T2_limit"] == pytest.approx(11.1, abs=0.05)

@@ -31,20 +31,20 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')   # a Windows terminal may not know λ, θ or χ
 
 # ─────────────────────────────────────────────────────────────────
-# 1.  ORIGINAL COVARIANCE MATRIX  (×10⁻⁶ from Table 1 of paper)
+# 1.  ORIGINAL COVARIANCE MATRIX  (Table 1 of the paper, which lists it ×10⁵)
 #     9 variables: Shoulder-R/G/B, MiddleTone-R/G/B, Toe-R/G/B
 # ─────────────────────────────────────────────────────────────────
 Sigma_raw = np.array([
     [177, 179,  95,  96,  53,  32,  -7,  -4,  -3],
     [179, 419, 245, 131, 181, 127,  -2,   1,   4],
-    [ 95, 245, 302,  60, 109, 142,   4,   4,   4],
-    [ 96, 131,  60, 158, 102,  42,   2,   3,   2],
-    [ 53, 181, 109, 102, 137,  96,   4,   5,   8],  # last entry was 2, its mirror entry 8 (see README)
+    [ 95, 245, 302,  60, 109, 142,   4,   4,  11],
+    [ 96, 131,  60, 158, 102,  42,   4,   3,   2],
+    [ 53, 181, 109, 102, 137,  96,   4,   5,   6],
     [ 32, 127, 142,  42,  96, 128,   2,   2,   8],
-    [ -7,  -2,   4,   2,   4,   2,  33,  39,  11],
-    [ -4,   1,   4,   3,   5,   2,  39,  48,   6],  # corrected from paper
-    [ -3,   4,   4,   2,   8,   8,  11,   6,  39],
-], dtype=float) * 1e-6   # convert from ×10⁻⁶
+    [ -7,  -2,   4,   4,   4,   2,  34,  31,  33],
+    [ -4,   1,   4,   3,   5,   2,  31,  39,  39],
+    [ -3,   4,  11,   2,   6,   8,  33,  39,  48],
+], dtype=float) * 1e-5
 assert np.array_equal(Sigma_raw, Sigma_raw.T), "a covariance matrix must be symmetric"
 
 var_names = [
@@ -75,7 +75,7 @@ Lk = np.diag(eigenvalues[:k])         # k×k
 print("=" * 60)
 print("EIGENVALUES (characteristic roots):")
 for i, lam in enumerate(eigenvalues):
-    print(f"  λ{i+1} = {lam:.6f}  (×10⁻⁶: {lam*1e6:.4f})")
+    print(f"  λ{i+1} = {lam:.6f}  (×10⁻⁵: {lam*1e5:.4f})")
 
 var_explained = eigenvalues / eigenvalues.sum() * 100
 cum_var = np.cumsum(var_explained)
@@ -177,7 +177,6 @@ print(f"{'T²':<18} {T2_vals[0]:>12.4f} {T2_vals[1]:>14.4f} {T2_vals[2]:>14.4f} 
 print(f"{'Q':<18} {Q_vals[0]:>12.6f} {Q_vals[1]:>14.6f} {Q_vals[2]:>14.6f}  {Q_limit_95:.6f}")
 print(f"{'p-value (Q)':<18} {p_vals[0]:>12.4f} {p_vals[1]:>14.4f} {p_vals[2]:>14.4f}")
 print(f"\nPaper values: T²: 2.12, 0.60, 23.60 | Q: .00056, .00218, .01696")
-print("These do NOT match: see 'Known issue' in the README.")
 
 # ─────────────────────────────────────────────────────────────────
 # 7.  GENERATE SYNTHETIC PROCESS DATA FOR EXTENDED ANALYSIS
