@@ -265,12 +265,12 @@ chi2_O_lim = stats.chi2.ppf(0.95, df=n_sub * k)
 chi2_M_lim = stats.chi2.ppf(0.95, df=k)
 chi2_D_lim = stats.chi2.ppf(0.95, df=(n_sub - 1) * k)
 QO_lim     = stats.chi2.ppf(0.95, df=2 * n_sub)
-QL_lim     = stats.t.ppf(0.975, df=5 * n_sub + 4)   # two-tailed
+QL_lim     = stats.t.ppf(0.95, df=5 * n_sub + 4)   # one-sided, as in Table 5: only small p-values (large QL) are a signal
 
 print(f"\n{'='*60}")
 print(f"SUBGROUP LIMITS (n={n_sub}, α=0.05):")
 print(f"  Χ²O: {chi2_O_lim:.2f}  Χ²M: {chi2_M_lim:.2f}  Χ²D: {chi2_D_lim:.2f}")
-print(f"  QO:  {QO_lim:.2f}   QL (|t|): {QL_lim:.3f}")
+print(f"  QO:  {QO_lim:.2f}   QL: {QL_lim:.3f}")
 
 # Create subgroups from synthetic data
 subgroup_results = []
@@ -291,7 +291,7 @@ for grp, r in subgroup_results[:5]:
     sig_M  = '*' if r['chi2_M'] > chi2_M_lim else ''
     sig_D  = '*' if r['chi2_D'] > chi2_D_lim else ''
     sig_QO = '*' if r['QO']     > QO_lim     else ''
-    sig_QL = '*' if abs(r['QL'])> QL_lim     else ''
+    sig_QL = '*' if r['QL']     > QL_lim     else ''
     print(f"  {grp:<10} {r['chi2_M']:>7.2f}{sig_M:1} {r['chi2_D']:>7.2f}{sig_D:1} {r['QO']:>7.2f}{sig_QO:1} {r['QL']:>7.3f}{sig_QL:1}")
 
 print("\n[*] = significant at 5% level")

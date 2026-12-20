@@ -46,3 +46,22 @@ def test_the_papers_worked_example_is_reproduced(m):
     assert m["Q_vals"] == pytest.approx([0.00056, 0.00218, 0.01696], abs=0.00001)
     assert m["Q_limit_95"] == pytest.approx(0.0017, abs=0.00005)
     assert m["T2_limit"] == pytest.approx(11.1, abs=0.05)
+
+
+def test_the_papers_subgroup_examples_are_reproduced(m):
+    """Table 5 of the paper: three subgroups of n = 3 (observations in units of 0.01)."""
+    a, b = [-11, -28, -12, -11, -8, -2, 2, 2, 2], [-9, -29, -12, -6, -8, -3, 2, 2, 1]
+    sets = [
+        [[2, 2, 1, -1, 0, 1, 3, 2, 2], [-3, 1, -3, -3, -1, -3, 0, 1, -1], [-8, -1, -10, -5, -1, -6, 2, 5, 1]],
+        [a, b, [-8, -31, -9, -9, -8, -1, 2, 2, 3]],
+        [a, b, [22, 50, 20, 15, 15, 5, 2, 2, 1]],
+    ]
+    paper = [(20.22, 12.22, 8.00, 7.61, 0.840), (73.80, 71.29, 2.50, 25.54, 4.307), (113.02, 2.96, 110.06, 20.76, 3.450)]
+    for data, (chi2_o, chi2_m, chi2_d, qo, ql) in zip(sets, paper):
+        r = m["subgroup_stats"](np.array(data) / 100)
+        assert [r["chi2_O"], r["chi2_M"], r["chi2_D"]] == pytest.approx([chi2_o, chi2_m, chi2_d], abs=0.01)
+        assert [r["QO"], r["QL"]] == pytest.approx([qo, ql], rel=0.015)
+        assert (r["QL"] > m["QL_lim"]) == (ql > 1.73)
+    # Q_M of set 2: the residuals printed in Table 6 give 0.0078, not the 0.00684 printed in Table 5
+    assert m["subgroup_stats"](np.array(sets[1]) / 100)["QM"] == pytest.approx(0.0078, abs=0.0001)
+    assert m["QL_lim"] == pytest.approx(1.73, abs=0.005)

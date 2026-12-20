@@ -33,6 +33,9 @@ gives a Gaussian approximation for the distribution of Q, which turns it into a 
 
 The second observation has a sign error in one variable. Q flags it and T² does not, which is the paper's main point.
 
+**The paper's subgroup examples (Table 5)** give the same χ² statistics, Q₀ and Qₗ within 1.5%, and the same significant results.
+Q_M differs: for set 2 the code gives 0.0078, which agrees with the residuals in the paper's Table 6, while Table 5 prints 0.00684.
+
 **False alarms.** For this matrix the approximate Q limits are slightly strict: the exact false-alarm rates are 4.65% at the 95%
 limit and 0.68% at the 99% limit.
 
@@ -47,9 +50,8 @@ limit and 0.68% at the 99% limit.
 ## Correction
 
 Earlier versions used a wrong covariance matrix: nine entries, mostly in the toe columns, differed from the paper's Table 1, and
-the scale was 10⁻⁶ instead of 10⁻⁵. The project report in `report/` was written with that matrix, so its eigenvalues, limits,
-T² and Q values and figures are out of date. Its statement that both charts detect the simulated mean shift consistently and that
-Q detects every simulated sign error does not hold with the correct matrix.
+the scale was 10⁻⁶ instead of 10⁻⁵. The report as submitted for the course was based on that matrix. The report in `report/`
+has since been corrected.
 
 ## Run
 
@@ -65,6 +67,6 @@ python generate_plots.py   # writes the 7 figures to results/
 pca_control.py      the method and all calculations
 generate_plots.py   figures
 results/            the 7 figures (scree plot, control charts, paper example, T² vs Q, contributions, ...)
-report/             the project report (see Correction)
+report/             the project report (corrected after submission)
 tests/              the paper's example, and the control limits by simulation
 ```
