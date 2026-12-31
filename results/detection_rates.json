@@ -1,0 +1,85 @@
+{
+ "single_observation_percent": {
+  "normal": {
+   "Q": 4.69,
+   "T2": 4.99,
+   "either": 9.45
+  },
+  "toe_mean_shift": {
+   "Q": 6.04,
+   "T2": 48.79,
+   "either": 51.87
+  },
+  "toe_blue_sign_flip": {
+   "Q": 31.74,
+   "T2": 2.74,
+   "either": 33.56
+  },
+  "normal_with_2.53_percent_per_chart": {
+   "either": 4.66
+  }
+ },
+ "normal_subgroups_percent": {
+  "Q_O": 4.31,
+  "chi2_D": 4.97,
+  "Q_M": 4.51,
+  "chi2_M": 5.03,
+  "any": 16.27
+ },
+ "contributions_for_a_fault_of_5_sd": {
+  "Shoulder-R": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 93.51,
+   "usual_largest_bar": "Shoulder-R",
+   "share_of_the_fault_left_in_its_own_residual": 0.292
+  },
+  "Shoulder-G": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 0.0,
+   "usual_largest_bar": "MidTone-G",
+   "share_of_the_fault_left_in_its_own_residual": 0.095
+  },
+  "Shoulder-B": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 0.0,
+   "usual_largest_bar": "MidTone-B",
+   "share_of_the_fault_left_in_its_own_residual": 0.172
+  },
+  "MidTone-R": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 0.0,
+   "usual_largest_bar": "MidTone-G",
+   "share_of_the_fault_left_in_its_own_residual": 0.257
+  },
+  "MidTone-G": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 99.99,
+   "usual_largest_bar": "MidTone-G",
+   "share_of_the_fault_left_in_its_own_residual": 0.545
+  },
+  "MidTone-B": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 100.0,
+   "usual_largest_bar": "MidTone-B",
+   "share_of_the_fault_left_in_its_own_residual": 0.636
+  },
+  "Toe-R": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 100.0,
+   "usual_largest_bar": "Toe-R",
+   "share_of_the_fault_left_in_its_own_residual": 0.738
+  },
+  "Toe-G": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 100.0,
+   "usual_largest_bar": "Toe-G",
+   "share_of_the_fault_left_in_its_own_residual": 0.667
+  },
+  "Toe-B": {
+   "flagged_by_Q": 100.0,
+   "largest_bar_is_the_faulty_variable": 99.99,
+   "usual_largest_bar": "Toe-B",
+   "share_of_the_fault_left_in_its_own_residual": 0.598
+  }
+ }
+}
