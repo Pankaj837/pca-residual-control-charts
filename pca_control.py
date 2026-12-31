@@ -105,7 +105,7 @@ print(f"  h₀ = {h0:.4f}  (paper reports h₀ = 0.152)")
 # ─────────────────────────────────────────────────────────────────
 def Q_control_limit(alpha=0.05):
     ca = stats.norm.ppf(1 - alpha)
-    term1 = ca * np.sqrt(2 * theta2 * h0**2) / theta1
+    term1 = ca * h0 * np.sqrt(2 * theta2) / theta1    # h0, not √(h0²): the sign matters when h0 < 0
     term2 = 1
     term3 = theta2 * h0 * (h0 - 1) / theta1**2
     Qa = theta1 * (term1 + term2 + term3) ** (1 / h0)
@@ -121,8 +121,14 @@ print(f"  Paper reports Q_95 ≈ 0.0017")
 # ─────────────────────────────────────────────────────────────────
 # 5.  HELPER FUNCTIONS
 # ─────────────────────────────────────────────────────────────────
+def check_finite(x):
+    """A missing value would give Q = nan, and nan > limit is False: the observation would pass as in control."""
+    if not np.isfinite(x).all():
+        raise ValueError("the observation has a missing or infinite value")
+
 def compute_principal_components(x):
     """Compute W-normalised PCs: y = Λ^(-1/2) U' x  → unit variance"""
+    check_finite(x)
     Lk_sqrt_inv = np.diag(1.0 / np.sqrt(eigenvalues[:k]))
     y = Lk_sqrt_inv @ Uk.T @ x
     return y
@@ -134,6 +140,7 @@ def compute_T2(x):
 
 def compute_Q(x):
     """Q = (x - x̂)'(x - x̂)  residual sum of squares"""
+    check_finite(x)
     x_hat = Uk @ Uk.T @ x   # projection onto PC subspace
     residual = x - x_hat
     return float(residual @ residual)
@@ -141,7 +148,7 @@ def compute_Q(x):
 def c_statistic(Q_val):
     """Normalised statistic c ~ N(0,1) under H₀ (Eq. 3.3)"""
     inner = (Q_val / theta1) ** h0 - 1 - theta2 * h0 * (h0 - 1) / theta1**2
-    c = theta1 * inner / np.sqrt(2 * theta2 * h0**2)
+    c = theta1 * inner / (h0 * np.sqrt(2 * theta2))   # h0, not √(h0²): the sign matters when h0 < 0
     return float(c)
 
 def Q_p_value(Q_val):
@@ -270,7 +277,7 @@ QL_lim     = stats.t.ppf(0.95, df=5 * n_sub + 4)   # one-sided, as in Table 5: o
 print(f"\n{'='*60}")
 print(f"SUBGROUP LIMITS (n={n_sub}, α=0.05):")
 print(f"  Χ²O: {chi2_O_lim:.2f}  Χ²M: {chi2_M_lim:.2f}  Χ²D: {chi2_D_lim:.2f}")
-print(f"  QO:  {QO_lim:.2f}   QL: {QL_lim:.3f}")
+print(f"  QO:  {QO_lim:.2f}   QL: {QL_lim:.3f}   QM: {Q_limit_95:.6f} (same limit as Q)")
 
 # Create subgroups from synthetic data
 subgroup_results = []
@@ -283,21 +290,25 @@ for i in range(0, n_normal, n_sub):
 for i in range(0, len(fault_data), n_sub):
     sg = fault_data[i:i+n_sub]
     if len(sg) == n_sub:
-        subgroup_results.append(('Fault', subgroup_stats(sg)))
+        kinds = set(labels[n_normal + i:n_normal + i + n_sub])
+        subgroup_results.append((kinds.pop() if len(kinds) == 1 else 'Fault-Mixed', subgroup_stats(sg)))
+
+def subgroup_signals(r):
+    """The tests that are significant at the 5% level for one subgroup."""
+    checks = {'QO': r['QO'] > QO_lim, 'QL': r['QL'] > QL_lim, 'Χ²D': r['chi2_D'] > chi2_D_lim,
+              'QM': r['QM'] > Q_limit_95, 'Χ²M': r['chi2_M'] > chi2_M_lim}
+    return [name for name, significant in checks.items() if significant]
 
 print(f"\nSubgroup detection summary:")
-print(f"  {'Group':<10} {'Χ²M':>8} {'Χ²D':>8} {'QO':>8} {'QL':>8}")
-for grp, r in subgroup_results[:5]:
-    sig_M  = '*' if r['chi2_M'] > chi2_M_lim else ''
-    sig_D  = '*' if r['chi2_D'] > chi2_D_lim else ''
-    sig_QO = '*' if r['QO']     > QO_lim     else ''
-    sig_QL = '*' if r['QL']     > QL_lim     else ''
-    print(f"  {grp:<10} {r['chi2_M']:>7.2f}{sig_M:1} {r['chi2_D']:>7.2f}{sig_D:1} {r['QO']:>7.2f}{sig_QO:1} {r['QL']:>7.3f}{sig_QL:1}")
-
-print("\n[*] = significant at 5% level")
+print(f"  {'Group':<12} {'subgroups':>9} {'flagged':>8}   number significant at the 5% level, by test")
+for group in dict.fromkeys(g for g, _ in subgroup_results):
+    signals = [subgroup_signals(r) for g, r in subgroup_results if g == group]
+    counts = {t: sum(t in s for s in signals) for t in ('QO', 'QL', 'Χ²D', 'QM', 'Χ²M')}
+    print(f"  {group:<12} {len(signals):>9} {sum(map(bool, signals)):>8}   " + "  ".join(f"{t} {c}" for t, c in counts.items()))
 
 # ─────────────────────────────────────────────────────────────────
-# 9.  CONTRIBUTION ANALYSIS (which variable causes Q to exceed limit)
+# 9.  CONTRIBUTION ANALYSIS (candidate variables behind a Q signal; the largest bar can be the wrong one,
+#     see contribution_accuracy in detection_rates.py)
 # ─────────────────────────────────────────────────────────────────
 def variable_contributions(x):
     """Compute contribution of each variable to Q"""

@@ -17,8 +17,8 @@ gives a Gaussian approximation for the distribution of Q, which turns it into a 
 - Hotelling's T² for the same observations, and a comparison of the two charts
 - Single-observation tests that reproduce the paper's three worked examples
 - Subgroup tests that combine p-values (Fisher's method and the logit method)
-- Contribution plots that point to the variable behind an out-of-control signal
-- A simulated process with injected faults, to compare how often each chart detects them
+- Contribution plots that suggest candidate variables behind a Q signal (the largest bar can be the wrong one, see below)
+- A simulated process with injected faults, and the long-run rate at which each chart detects them
 
 ## Results
 
@@ -36,16 +36,27 @@ The second observation has a sign error in one variable. Q flags it and T² does
 **The paper's subgroup examples (Table 5)** give the same χ² statistics, Q₀ and Qₗ within 1.5%, and the same significant results.
 Q_M differs: for set 2 the code gives 0.0078, which agrees with the residuals in the paper's Table 6, while Table 5 prints 0.00684.
 
-**False alarms.** For this matrix the approximate Q limits are slightly strict: the exact false-alarm rates are 4.65% at the 95%
-limit and 0.68% at the 99% limit.
+**False alarms.** For this matrix, with the covariance taken as known, the approximate Q limits are slightly too high: the exact
+false-alarm rates are 4.65% at the 95% limit and 0.68% at the 99% limit. Two charts used together give more false alarms than
+one: at the 95% limits, 9.4% of normal observations are outside at least one of them. A level of 2.53% per chart (1 − √0.95)
+brings this back to 4.7%. The four subgroup tests of the paper's sequence, each at 5%, flag 16% of normal subgroups.
 
-**Detections in the simulated process** at the 95% limits (one random draw):
+**Detections in the simulated process** at the 95% limits. `pca_control.py` makes one small draw; `detection_rates.py` gives the
+long-run rates (400,000 observations per case):
 
-| Observations | Q chart | T² chart |
-|---|---:|---:|
-| 100 normal (false alarms) | 4 | 4 |
-| 10 with a mean shift in the three toe variables | 1 | 6 |
-| 10 with the sign of one variable flipped | 3 | 0 |
+| Observations | Q, one draw | Q, long run | T², one draw | T², long run |
+|---|---:|---:|---:|---:|
+| Normal (false alarms) | 4 of 100 | 4.7% | 4 of 100 | 5.0% |
+| Mean shift in the three toe variables | 1 of 10 | 6.0% | 6 of 10 | 48.8% |
+| Sign of Toe-Blue flipped | 3 of 10 | 31.7% | 0 of 10 | 2.7% |
+
+So each chart misses the other's fault: Q sees this mean shift hardly more often than a false alarm. The data come from the same
+covariance matrix that sets the limits, so this checks the method on its own model, not on a real process.
+
+**The largest contribution is not always the faulty variable.** A residual is A·x with A = I − UₖUₖ′, so a fault in one variable
+spreads to the others. With a fault of 5 standard deviations in Shoulder-G, Shoulder-B or MidTone-R, the largest bar was never
+the faulty variable: only 10%, 17% and 26% of such a fault stays in its own residual, and a MidTone variable gets the largest bar.
+For Shoulder-R it was right in 94% of the cases, and for the other five variables in almost all.
 
 ## Correction
 
@@ -59,6 +70,7 @@ has since been corrected.
 pip install -r requirements.txt
 python pca_control.py      # computes everything and saves results/results.pkl
 python generate_plots.py   # writes the 7 figures to results/
+python detection_rates.py  # long-run alarm rates, writes results/detection_rates.json
 ```
 
 ## Files
@@ -66,7 +78,8 @@ python generate_plots.py   # writes the 7 figures to results/
 ```
 pca_control.py      the method and all calculations
 generate_plots.py   figures
-results/            the 7 figures (scree plot, control charts, paper example, T² vs Q, contributions, ...)
+detection_rates.py  long-run false-alarm and detection rates, and how often the largest contribution is right
+results/            the 7 figures (scree plot, control charts, paper example, T² vs Q, contributions, ...) and the rates
 report/             the project report (corrected after submission)
-tests/              the paper's example, and the control limits by simulation
+tests/              the paper's example, the control limits by simulation, and the published rates
 ```

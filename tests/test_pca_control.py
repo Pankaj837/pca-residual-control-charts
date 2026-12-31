@@ -1,5 +1,9 @@
 """The paper's example must be reproduced, and the limits must give the right false-alarm rates on data from the model."""
+import json
+import os
 import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -65,3 +69,62 @@ def test_the_papers_subgroup_examples_are_reproduced(m):
     # Q_M of set 2: the residuals printed in Table 6 give 0.0078, not the 0.00684 printed in Table 5
     assert m["subgroup_stats"](np.array(sets[1]) / 100)["QM"] == pytest.approx(0.0078, abs=0.0001)
     assert m["QL_lim"] == pytest.approx(1.73, abs=0.005)
+
+
+def test_the_subgroup_counts_of_the_report(m):
+    signals = {}
+    for group, r in m["subgroup_results"]:
+        signals.setdefault(group, []).append(m["subgroup_signals"](r))
+    assert [len(signals[g]) for g in ("Normal", "Fault-Mean", "Fault-Mixed", "Fault-Sign")] == [33, 3, 1, 2]
+    assert sum(map(bool, signals["Normal"])) == 5
+    assert signals["Fault-Mean"] == [["Χ²M"]] * 3
+    assert signals["Fault-Mixed"] == [[]]
+    assert signals["Fault-Sign"] == [["QO", "QL", "QM"]] * 2
+
+
+def test_the_q_limit_also_holds_when_h0_is_negative(m):
+    """One residual eigenvalue that dominates many small ones makes h0 negative; its sign must then be kept."""
+    eig = np.array([1.0] + [0.05] * 20)
+    q = np.random.default_rng(1).chisquare(1, (100_000, len(eig))) @ eig
+    scope = m["Q_control_limit"].__globals__
+    names = ("theta1", "theta2", "h0")
+    old = {n: scope[n] for n in names}
+    t1, t2, t3 = eig.sum(), (eig ** 2).sum(), (eig ** 3).sum()
+    try:
+        scope.update(theta1=t1, theta2=t2, h0=1 - 2 * t1 * t3 / (3 * t2 ** 2))
+        assert scope["h0"] < 0
+        limit = m["Q_control_limit"](0.05)
+        assert m["Q_p_value"](limit) == pytest.approx(0.05)
+        assert 0.03 < (q > limit).mean() < 0.06
+    finally:
+        scope.update(old)
+
+
+def test_a_missing_value_is_an_error_not_in_control(m):
+    x = np.zeros(9)
+    x[3] = np.nan
+    for statistic in (m["compute_Q"], m["compute_T2"]):
+        with pytest.raises(ValueError, match="missing"):
+            statistic(x)
+
+
+def test_the_published_rates_are_reproduced(tmp_path):
+    """detection_rates.py must give the saved numbers again (same seed; a small allowance for the numerical library)."""
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONUTF8": "1"}
+    subprocess.run([sys.executable, str(ROOT / "detection_rates.py")], cwd=tmp_path, env=env, check=True, capture_output=True)
+    new, saved = (json.loads((d / "results/detection_rates.json").read_text(encoding="utf-8")) for d in (tmp_path, ROOT))
+
+    def compare(a, b):
+        assert type(a) is type(b)
+        if isinstance(a, dict):
+            assert a.keys() == b.keys()
+            for key in a:
+                compare(a[key], b[key])
+        elif isinstance(a, str):
+            assert a == b
+        else:
+            assert a == pytest.approx(b, abs=0.6)
+
+    compare(new, saved)
+    single = saved["single_observation_percent"]
+    assert single["normal"]["either"] == pytest.approx(9.4, abs=0.1)      # 1 - 0.9535 * 0.95 = 9.42 %
